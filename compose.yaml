@@ -1,17 +1,23 @@
+name: pepper-node
+
 services:
   node:
-    image: ghcr.io/friendlyventures/codename-node:latest
+    image: ghcr.io/friendlyventures/pepper-node:${PEPPER_NODE_VERSION:-latest}
     restart: unless-stopped
+    stop_grace_period: 30s
     environment:
-      CODENAME_ALLOW_REGISTRATION: "${CODENAME_ALLOW_REGISTRATION:-true}"
-      CODENAME_REGISTRATION_PASSWORD:
+      PEPPER_ALLOW_REGISTRATION: "${PEPPER_ALLOW_REGISTRATION-true}"
+      PEPPER_REGISTRATION_PASSWORD:
+      PEPPER_ANDROID_ORIGINS:
+      PEPPER_EXPECTED_NODE_ID:
+      PEPPER_LOG_PATHS:
     ports:
-      - "127.0.0.1:8782:8782"
+      - "127.0.0.1:${PEPPER_SETUP_PORT:-8782}:8782"
     volumes:
-      - archive:/data
+      - pepper-archive:/data
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
 volumes:
-  archive:
+  pepper-archive:

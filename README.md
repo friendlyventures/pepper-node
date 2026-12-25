@@ -1,124 +1,153 @@
-# Codename Node
+# Pepper Node
 
-Run your own messaging node in one container. A node supports an owner and up to 31 other people, each with their own identity, passkey, contacts and message archive. Phones and nodes connect over Iroh. No VPN account, inbound internet port or separate relay container is required.
+Run a private [Pepper](https://peppermessenger.com/) messaging node for yourself or up to 32 people including you. Each person has a separate passkey, identity, contacts and message archive. Use [Pepper on iPhone, Android, Mac or Windows](https://peppermessenger.com/download).
 
-Use the latest Codename app on iPhone, Android, [Mac](https://friendlyventures.github.io/codename/) or [Windows](https://github.com/friendlyventures/codename-windows/releases/latest). The invitation page links to TestFlight. External installs depend on Apple’s beta review. After installing, tap the original invitation again.
+**Choose the host carefully.** A node operator can read stored conversations and media. Pepper does not provide end-to-end encryption between devices. Use encrypted storage, keep backups private and keep the host online. The apps connect over Iroh without a VPN or an inbound Internet port.
 
-## Start with Docker Compose
+## Start a new node
 
-Upgrade from 0.10.x or later in place. Older pilots require a fresh volume.
+Use a trusted computer or server with Docker and Compose, running Linux containers on AMD64 or ARM64. Already have an archive? Read [Upgrades](#upgrades) or [Moving an existing archive](#moving-an-existing-archive) before you start. A new, empty volume creates a **different node**. A passkey cannot recover a missing volume.
 
-Save [compose.yaml](https://raw.githubusercontent.com/friendlyventures/codename-node/main/compose.yaml) in its own directory. From that directory run
+1. Check `docker compose version`. Save [compose.yaml](compose.yaml) in its own directory. Review the image name and local port before running it.
+2. Keep the setup page private. The first person to register becomes the owner. On a shared host set a [registration password](#configuration) **before** first start. For Android passkeys, check [Android signing origins](#android-signing-origins) first.
+3. Open a terminal in that directory and run
 
-```sh
-docker compose up -d
-```
+   ```sh
+   docker compose up -d
+   docker compose ps
+   ```
 
-Or run the [public image](https://github.com/orgs/friendlyventures/packages/container/package/codename-node) directly on Linux AMD64 or ARM64 with a persistent volume.
+   Wait for the `node` service to report `healthy`. If it keeps restarting, inspect `docker compose logs --tail 50 node` locally. Check port availability, the registration and Android settings and write access to the volume. Logs may contain private information.
+4. On the Docker host, open [the setup page](http://127.0.0.1:8782/). For a remote host, run the following on your computer, replacing `user@server` with your SSH login. Leave the tunnel running and open that same page on your computer.
 
-```sh
-docker run -d --name codename-node --restart unless-stopped \
-  -p 127.0.0.1:8782:8782 -v codename-node-data:/data \
-  ghcr.io/friendlyventures/codename-node:latest
-```
+   ```sh
+   ssh -N -L 127.0.0.1:8782:127.0.0.1:8782 user@server
+   ```
 
-Choose one method. Each example uses its own volume. The node creates its identity automatically on an empty volume. To pin a specific release, replace `latest` with its version, such as `0.20.0`.
+5. Scan the private QR code in Pepper on your phone. Choose **Create account**, enter the password if required, pick a name and an optional photo, then save your passkey. If you canceled the prompt, retry on the same node. If the account already exists, sign in instead.
+6. Confirm your account is the owner in **Manage node**. Save the Node ID in a safe place. Set `PEPPER_EXPECTED_NODE_ID` to that ID and `PEPPER_ALLOW_REGISTRATION=false` unless you're adding more people. Apply the settings with `docker compose up -d`.
 
-## Join a node
+The published port is **127.0.0.1 only**. Anyone with access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
 
-1. Open [the setup page](http://127.0.0.1:8782/) on the Docker host. For a remote host, forward the port with `ssh -N -L 8782:127.0.0.1:8782 user@server` and open the page on your laptop.
-2. In Codename on your iPhone, tap **Scan QR code**. Choose **Create account**, enter your name and any required registration password, then save your own passkey.
-3. Let others scan the same QR, or choose **Copy QR image** or **Copy private link** to send it privately. Each new member becomes a contact of the owner. Other members keep separate contacts and chats.
+## Start a conversation
 
-The owner can also use **Profile → Invite someone** to share a one-use link that expires after 24 hours. **Cancel invitation** invalidates that link. To connect with an existing account, use **Share contact** in Chats. Verify the other person’s **Account ID** before approving a contact request. The **Node ID** on the setup screen identifies the server.
+- **Chat with someone on their own node.** Reopen their contact link or choose **New chat → Share my contact**. Review the contact request and verify the person's Account ID before accepting. Send a message and check for **Delivered**.
+- **Host an account for someone you trust.** With registration open, the owner can choose **Settings → Account & node → Invite to my node**. The invitation works once, expires after 24 hours and can be canceled before use. The owner and new member become contacts automatically. Send any registration password separately. Someone with an existing Pepper account can use a contact link instead.
+- **Sign in on another device.** Use the node's recovery link or scan its QR code. Choose **I already have an account** or **Recover with passkey** and select your saved passkey. Your node issues a separate device session. You can also link a desktop from a signed-in phone. Neither an invitation nor a display name can restore a lost passkey.
 
-## Registration settings
+The **Node ID** identifies the server. The **Account ID** identifies one person. Keep registration codes, QR images, bot tokens and invitations private.
 
-**Keep the setup port private.** Registration is open by default. Anyone with the shared QR code or its link can register unless you set a password. The first person to register becomes the node owner. Create your account before sharing the code.
+## Configuration
 
-| Docker environment variable | Effect |
+Copy [.env.example](.env.example) to `.env` beside the Compose file if you need overrides. Restrict it to your account (`chmod 600 .env`). Leave unused entries commented out. Shell variables can override the file. Docker administrators can read container environment variables. Never post your resolved configuration.
+
+| Variable | Effect |
 | --- | --- |
-| `CODENAME_ALLOW_REGISTRATION` | Set to `false` for recovery only. This blocks new accounts even from previously issued links. Default is `true`. |
-| `CODENAME_REGISTRATION_PASSWORD` | Optional nonempty password for new accounts, including one-use invitations. Share it separately. Leave the variable unset to skip it. |
+| `PEPPER_ALLOW_REGISTRATION` | Defaults to `true` for the first account. Set to `false` to block new accounts, including outstanding invitations. Existing sign-ins and recovery continue. |
+| `PEPPER_REGISTRATION_PASSWORD` | Optional extra password for every new account, including the owner and invited members. Use a unique secret. An empty value is invalid when registration is open. |
+| `PEPPER_EXPECTED_NODE_ID` | Set after setup to the 64 lowercase hex characters reported by `docker compose exec node pepper-node id --data /data`. Protects against unintentionally initializing an empty replacement volume. Verify the actual ID after every move. |
+| `PEPPER_ANDROID_ORIGINS` | Exact Android passkey origins trusted by this node. See below. |
+| `PEPPER_SETUP_PORT` | Local host port, default `8782`. Adjust your browser URL and SSH tunnel if you change it. |
+| `PEPPER_NODE_VERSION` | Container tag, default `latest`. Pin a published release tag for repeatable container deployments. App updates have separate controls. |
+| `PEPPER_LOG_PATHS` | Set to `1` temporarily to diagnose `path=direct` or `path=relay` in node logs. |
 
-With the public Compose file, set these variables in a private `.env` beside `compose.yaml`, then run `docker compose up -d`. Docker administrators can inspect environment variables. Existing accounts keep working when settings change. The shared registration link survives restarts and works again if you reopen registration. If it leaks, close registration or set a new password before reopening.
+Apply changes with `docker compose up -d`. The reusable registration link survives restarts. Closing registration disables it, but reopening can make it usable again. If it leaks, require a new password before reopening.
 
-## Recover an account
+### Android signing origins
 
-Scan the node’s QR code. Choose **I already have an account** or, if registration is closed, **Recover with passkey**. Select the passkey you saved for that node. A replacement phone gets a new device credential and syncs the existing chats. Other signed-in devices stay connected. A display name or another invitation cannot recover an account. There is no reset for a lost passkey.
+The relying party is `peppermessenger.com`. For builds without bundled Android origins, leaving `PEPPER_ANDROID_ORIGINS` unset allows the web origin only. Android passkey registration and recovery require the **verified Pepper app signing certificate** for the installed build. Until the release fingerprint is confirmed, leave it unset and defer Android enrollment.
 
-To revoke a lost phone, list the account and device IDs and revoke the matching device. Omit `--person ACCOUNT_ID` for the owner.
+Verify the release fingerprint against the official distribution and [Digital Asset Links](https://peppermessenger.com/.well-known/assetlinks.json) entry for `com.friendlyventures.pepper`. For Google Play use the app signing certificate, never an upload key or debug certificate. Each entry is `android:apk-key-hash:` followed by the unpadded base64url encoding of the 32 SHA-256 digest bytes. Separate approved entries with commas. Leave out any unverified certificate. Invalid syntax prevents startup.
+
+## Manage the node
+
+Open [Manage node](http://127.0.0.1:8782/admin) privately. Request a sign-in code, then open Pepper on an owner device. Check the displayed address before entering the code. For console access, run `docker compose exec node pepper-node admin-code --data /data` on the host. Never share the code. See the [bot guide](https://docs.peppermessenger.com/bots/v1/) for creating and connecting bots.
+
+To revoke a lost device, list the accounts, find the correct device and revoke its session. Omit `--person ACCOUNT_ID` for the owner.
 
 ```sh
-docker compose exec node codename-node people --data /data
-docker compose exec node codename-node devices --data /data --person ACCOUNT_ID
-docker compose exec node codename-node revoke --data /data --person ACCOUNT_ID --id DEVICE_ID
+docker compose exec node pepper-node people --data /data
+docker compose exec node pepper-node devices --data /data --person ACCOUNT_ID
+docker compose exec node pepper-node revoke --data /data --person ACCOUNT_ID --id DEVICE_ID
 ```
 
-## Log out or delete an account
+Revocation prevents further use of that session. It cannot erase an offline copy. Logging out affects one device. Deleting an account erases that person's archive, profile and credentials on the node. It cannot erase backups or other people's copies. Deleting the owner leaves the node without an owner. New registrations do not take over that role.
 
-**Profile → Log out** revokes the current device and removes its local messages and drafts. Sign back in with the node QR and your passkey. If the node is unreachable, **Clear this phone only** removes the local copy and leaves the server session unconfirmed. An operator can revoke that device.
+## Back up the node
 
-**Profile → Delete account** requires an online device, typing `DELETE` and verifying the account’s passkey. The node erases that person’s archive, profile, invites and credentials, then rejects all their devices. Remove the obsolete passkey from your password manager separately. This cannot erase offline copies, backups or other people’s messages. A phone clears its local archive when it learns its session was revoked.
+The default Compose project is `pepper-node` and its named volume is `pepper-node_pepper-archive`, mounted at `/data`. A different Compose project selects another volume. Keep the same project and volume for all subsequent starts. Never use `docker compose down -v` on a node you want to keep.
 
-Contacts on updated nodes see **Deleted account** and keep a read-only chat. The node retries authenticated notifications to known contacts and pending requests for up to seven days. Until acknowledged or expired, it retains the endpoint key and remaining destination IDs. A retired member endpoint stays available for at least ten minutes to reject stale sessions. A node offline for the whole period may miss the notice. A recipient keeps the retired ID to prevent reconnection.
-
-Deleting the owner keeps the node ID, setup QR, registration settings and other accounts intact. The node no longer has an owner account. Use the node QR for new members. New registrations get fresh account IDs and no automatic contact with the former owner.
-
-## Update
-
-From image 0.63.0 onward, the node owner can open **Manage node → Updates** in the private web admin or **Settings → Account & node → Node updates** in a paired app. Choose **Update** to install a signed application release. You can close the app once the node accepts the request. Everyone reconnects briefly.
-
-Automatic installation is off by default. Enable **Automatic updates** to choose a daily two-hour window for the whole node. The node stores the window in UTC and the controls show local time. Changes apply across owner devices. The node checks for releases at startup and roughly every six hours even when all apps are closed.
-
-Updates run inside the container. Allow outbound HTTPS to GitHub and its release asset hosts. Keep at least 256 MiB free and allow execution on the data volume for in-app installs. The launcher verifies the release signature and compatibility before switching. If the new version fails its health checks, the previous application resumes on the current archive and the failed version is blocked. Keep regular backups, including the hidden `/data/.codename-updates` directory.
-
-For the first upgrade from an older image, base system patches or a release that requires a newer container, back up the stopped node's volume and run the following in your existing Compose project.
+Record the container version, Node ID and private configuration separately. Pause writes and let pending deliveries settle. Stop the node, then capture **all of /data** including hidden files, SQLite sidecars, keys, people, bot registry, media, chunks and the `.pepper-updates` directory. For example, on a Unix host, use a new filename in a protected directory for each backup.
 
 ```sh
-docker compose pull
+umask 077
+docker compose stop node
+docker compose ps -a
+```
+
+Confirm the service exited cleanly before copying. Replace the example path with your private backup location.
+
+```sh
+docker compose cp -a node:/data/. - > /private/backup/pepper-node.tar
+tar -tf /private/backup/pepper-node.tar
+docker compose start node
+```
+
+Check that the archive contains `node.sqlite`, keys and the expected member and media files. Protect the tar file as a credential. Store an encrypted copy off the host and rehearse a restore in isolation. A file listing alone does not establish that restoration works.
+
+## Moving an existing archive
+
+Only load a complete Pepper snapshot or an independently verified, offline conversion into a **fresh, empty** volume. The public image does not convert other products' data. Keep the source stopped. Never operate two instances with the same node identity.
+
+For a conversion, first confirm every account holder can sign in to Pepper, drain deliveries and bot work, stop all participating nodes and workers, and make coordinated backups. Convert a checkpointed snapshot into a separate directory with the transition release's offline tool. Verify signed history and media before importing the result. Preserve the source for recovery. Never rename fields in an archive by hand or merge two snapshots.
+
+For a converted directory, create the tar from inside the output so `node.sqlite` sits at its root. Use only a trusted archive.
+
+```sh
+umask 077
+tar -cf /private/backup/pepper-converted.tar -C /private/converted .
+```
+
+To restore either tar, use a separate Compose project. Substitute `pepper-converted.tar` below if importing the conversion. In its private `.env`, set a new `COMPOSE_PROJECT_NAME`, the correct `PEPPER_NODE_VERSION`, the original `PEPPER_EXPECTED_NODE_ID` and `PEPPER_ALLOW_REGISTRATION=false`. The following command runs as UID and GID 10001, requires an empty volume and preserves file permissions. It expects private directories (0700).
+
+```sh
+docker compose run --rm --no-deps -T --entrypoint sh node -ec '
+    test -n "$PEPPER_EXPECTED_NODE_ID" &&
+    test -z "$(ls -A /data)" &&
+    tar -xpf - -C /data &&
+    test -s /data/node.sqlite
+' < /private/backup/pepper-node.tar
+```
+
+**Stop if the import fails.** Keep the source untouched and investigate before retrying with a new volume. Only after a successful import, start the service.
+
+```sh
 docker compose up -d
-docker compose exec node codename-node --version
+docker compose ps
+docker compose exec node pepper-node id --data /data
+docker compose exec node pepper-node people --data /data
 ```
 
-Keep the same Compose project and volume. The identity, passkey registrations and messages live in `/data`. With Docker Run, pull the image and recreate the container using the same named volume.
+Verify health and compare the Node ID, accounts, owner permissions, pins, history and media against your inventory. Check sign-in, device linking, two-way delivery with another node, a bot reply and a notification. If checks fail before new writes, stop and return to the coordinated snapshot. After writes resume, restoring a stale backup can lose acknowledged messages or reactivate revoked devices. Reconcile the changes first.
 
-### Direct connections in 0.33.0
+## Upgrades
 
-Update your node and apps to let them connect directly when the network permits. Two updated nodes can also exchange messages directly. A connection can start on a relay, move to direct UDP and fall back to the relay if the network changes. Older versions keep using relays.
+On a Pepper image with a configured signing key, owners can choose **Manage node → Updates** or **Settings → Account & node → Node updates** to install a signed app update. Automatic installation defaults to off. Enabling it selects a daily two-hour window for the node, stored in UTC. The launcher verifies the release and checks health after switching. A failed trial reverts the executable while keeping the current archive. Allow execution on the data volume, at least 256 MiB of free space and outbound HTTPS to GitHub and its release asset hosts.
 
-The existing Compose file works without new port mappings. Leave outbound HTTPS available for relays. Direct connections also need outbound UDP and reply traffic. Some routers and Docker networks prevent a direct path. Keep the setup page private.
+For a base system patch, launcher upgrade or an image without an active update channel, back up the stopped volume first. Run these commands in the **existing project**. If you pinned the tag, update it to the intended release before pulling.
 
-During connection setup, peers that know your endpoint ID can learn network addresses before the node checks account credentials. Codename does not publish those addresses to a public directory. For troubleshooting, temporarily add `CODENAME_LOG_PATHS: "1"` under the node’s `environment` in Compose and run `docker compose up -d`. Check `docker compose logs node` for `path=direct` or `path=relay` on device responses and outgoing direct messages.
+```sh
+docker compose pull node
+docker compose up -d
+docker compose ps
+docker compose exec node pepper-node --version
+docker compose exec node pepper-node id --data /data
+```
 
-### What changes in 0.20.0
+The running application version can differ from the image tag. Compare the Node ID and check message delivery after updating.
 
-Update both your node and your apps to use automatic relay failover. Codename can switch between Iroh’s US East and US West relays without changing your node ID, invitations or setup QR. Both regions share a provider, so a wider outage can still delay delivery.
+## Connectivity and notifications
 
-If you restore a backup that predates incoming messages, two updated nodes can recover those messages and photos from the sender’s archive. Recovered history does not create new alerts. Keep your own backups. Recovery depends on the original identities, contacts and sender’s archive, and cannot reconstruct lost outgoing messages. Conflicting history pauses outgoing delivery to that contact.
+Leave outbound HTTPS available for relays and the push gateway at `push.peppermessenger.com`. Direct connections also need outbound UDP and reply traffic. A connection may start on a relay, switch to direct or fall back when the network changes. Relays can see endpoint identifiers and traffic patterns. Peers that know your endpoint ID can learn network addresses during connection setup.
 
-## Message status
-
-**Sent** means your node stored the message and will retry delivery if needed. **Delivered** means one of their devices acknowledged it. **Read** means the message appeared in their active chat.
-
-## Notifications
-
-The stock image supports notifications on iPhone, Android and Mac starting with **node 0.18.0**. The node needs outbound HTTPS access to `codename-push.friendly-ventures.workers.dev`. No extra container, inbound port or operator setup is required.
-
-1. Open **Profile → Notifications** on each device. Choose previews or generic alerts and allow notifications in system settings.
-2. Keep the app open while it verifies that this device can receive notifications. On Android, use a device with Google Play services and enable the **Messages** notification channel.
-3. To test, put the apps in the background and have a contact send a new message. Keep the chat closed on your other devices until the alerts arrive.
-
-With **node 0.19.0 or later**, update and open each app once to sync its notification settings. Your node sends alerts to each device you enabled. Read a message on one device to clear its alert on the others. This works with icon badges off. If a device is offline or its operating system delays background updates, open the app to sync. Dismissing an alert by itself leaves the message unread.
-
-If verification fails, check the running version with `docker compose exec node codename-node --version` and confirm the node can reach the gateway. Wait 90 seconds between challenges. After three unconfirmed attempts within 15 minutes, wait for that window to end. Use **Off** in Profile to disable alerts on that device. Messaging still works without notifications.
-
-Android build 22 and later show setup issues in Profile and automatically repair missing notification routes on reconnect. On Android build 21, switch **Off** and enable notifications again to repeat verification or update to the latest Play beta.
-
-With previews on, the node encrypts the sender and message separately for each device. Updated apps can show a cached contact photo or initials. Generic alerts omit the sender and message. Your device’s lock screen settings control what others can see.
-
-The push gateway and Apple or Google see delivery timing and, if enabled, the unread count. Updated devices also receive opaque tags for the 16 most recent unread messages. The number of tags and changes to the list can reveal unread activity even with badges off. Each device uses different tags. Older alerts may disappear while their messages remain unread in Chats.
-
-## Trust and privacy
-
-Use test conversations. Contacts can see your profile photo, typing activity and delivery and read receipts. Node operators can read the archives on their nodes. There is no device-to-device end-to-end encryption. Protect the data volume. A passkey authenticates a person to their node and cannot restore a deleted archive. Iroh relays can observe endpoint IDs and traffic patterns. The Codename domain provides iPhone link handling, passkey association and the install page. Invitations carry their private code in the URL fragment. The node verifies passkeys and stores account data.
+Enable notifications in each app and allow them in system settings. For a test, put the recipient app in the background, keep the chat closed elsewhere and have a contact send a new message. Preview content is encrypted separately for each device. Push providers can observe timing and some metadata, including enabled badge counts. Read the message on one device and check that other devices clear the alert. Dismissing a notification alone leaves the message unread.
