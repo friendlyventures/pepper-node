@@ -55,9 +55,9 @@ Apply changes with `docker compose up -d`. The reusable registration link surviv
 
 ### Android signing origins
 
-The relying party is `peppermessenger.com`. For builds without bundled Android origins, leaving `PEPPER_ANDROID_ORIGINS` unset allows the web origin only. Android passkey registration and recovery require the **verified Pepper app signing certificate** for the installed build. Until the release fingerprint is confirmed, leave it unset and defer Android enrollment.
+The official Pepper image includes the Google Play signing certificates for `com.friendlyventures.pepper`, including the previous signing key for older Android devices. Leave `PEPPER_ANDROID_ORIGINS` unset for normal installations. The relying party is `peppermessenger.com`.
 
-Verify the release fingerprint against the official distribution and [Digital Asset Links](https://peppermessenger.com/.well-known/assetlinks.json) entry for `com.friendlyventures.pepper`. For Google Play use the app signing certificate, never an upload key or debug certificate. Each entry is `android:apk-key-hash:` followed by the unpadded base64url encoding of the 32 SHA-256 digest bytes. Separate approved entries with commas. Leave out any unverified certificate. Invalid syntax prevents startup.
+An explicit `PEPPER_ANDROID_ORIGINS` value replaces the whole Android list. It does not change which apps the website authorizes for passkeys. Verify the release fingerprint against the official distribution and [Digital Asset Links](https://peppermessenger.com/.well-known/assetlinks.json) entry for `com.friendlyventures.pepper`. For Google Play use the app signing certificate, never an upload key or debug certificate. Each entry is `android:apk-key-hash:` followed by the unpadded base64url encoding of the 32 SHA-256 digest bytes. Separate approved entries with commas. Leave out any unverified certificate. Invalid syntax prevents startup.
 
 ## Manage the node
 
