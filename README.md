@@ -69,19 +69,26 @@ Revocation prevents further use of that session. It cannot erase an offline copy
 
 Both templates use the same backup procedure. Use the [full template](#configuration) for restores so you can pin the original Node ID. The default Compose project is `pepper-node` and its named volume is `pepper-node_pepper-archive`, mounted at `/data`. A different Compose project selects another volume. Keep the same project and volume for all subsequent starts. Never use `docker compose down -v` on a node you want to keep.
 
-Record the container version, Node ID and private configuration separately. Pause writes, let pending deliveries settle and stop any bot workers. Stop the node, then capture **all of /data** including hidden files, SQLite sidecars, keys, people, bot registry, media, chunks and the `.pepper-updates` directory. For example, on a Unix host, use a new filename in a protected directory for each backup.
+Record the container version, Node ID and private configuration separately. Pause writes, let pending deliveries settle and stop any bot workers. Record the active accounts from the original service, then stop the node and capture **all of /data** including hidden files, SQLite sidecars, keys, people, bot registry, media, chunks and the `.pepper-updates` directory. On a Unix host, replace `/private/backup` with a fresh, empty protected directory. Stop on any command failure.
 
 ```sh
 umask 077
+docker compose exec -T node pepper-node people --data /data > /private/backup/people.tsv
 docker compose stop node
 docker compose ps -a
 ```
 
-Confirm the service exited cleanly before copying. Replace the example path with your private backup location.
+Confirm the service exited cleanly before copying. Keep the file inventory and checksums separate from the archive and protect them against changes. This example uses the standard node image and a single volume.
 
 ```sh
 docker compose cp -a node:/data/. - > /private/backup/pepper-node.tar
 tar -tf /private/backup/pepper-node.tar
+docker compose run --rm --no-deps -T --entrypoint sh node -ec '
+    cd /data
+    test -s node.sqlite
+    find . -type f -exec sha256sum {} +
+' > /private/backup/original.sha256
+LC_ALL=C sort /private/backup/original.sha256 > /private/backup/files.sha256
 ```
 
 Check that the archive contains `node.sqlite`, keys and the expected member and media files. For a routine backup, resume service with `docker compose start node`, then restart your workers. If you are moving hosts, leave the node and its bot workers stopped.
@@ -105,7 +112,20 @@ docker compose run --rm --no-deps -T --entrypoint sh node -ec '
 ' < /private/backup/pepper-node.tar
 ```
 
-**Stop if the restore fails.** Investigate before retrying with a new volume. After a successful restore, start the service and wait for it to report `healthy`.
+**Stop if the restore fails.** Investigate before retrying with a new volume. Before starting the server, verify the restored contents using the inventory recorded at backup. If your archive came with a dedicated verification tool and receipt, run its documented offline checks against the actual destination volume instead.
+
+```sh
+umask 077
+docker compose run --rm --no-deps -T --entrypoint sh node -ec '
+    cd /data
+    test -s node.sqlite
+    find . -type f -exec sha256sum {} +
+' > /private/backup/restored.sha256
+LC_ALL=C sort /private/backup/restored.sha256 > /private/backup/check.sha256
+cmp /private/backup/files.sha256 /private/backup/check.sha256
+```
+
+Require a successful comparison and a verified original Node ID pin. A missing or changed file, unexpected account, missing verification record or mismatch is a reason to stop. Rehearse on an isolated host and compare account IDs and roles with the original roster. Start the verified service only when ready for traffic and wait for `healthy`.
 
 ```sh
 docker compose up -d
