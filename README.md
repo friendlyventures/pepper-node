@@ -99,13 +99,16 @@ Check that the archive contains `node.sqlite`, keys and the expected member and 
 
 Only load a complete Pepper snapshot or an independently verified, offline conversion into a **fresh, empty** volume. The public image does not convert other products' data. Keep the source stopped. Never operate two instances with the same node identity.
 
-For a conversion, first confirm every account holder can sign in to Pepper, drain deliveries and bot work, stop all participating nodes and workers, and make coordinated backups. Convert a checkpointed snapshot into a separate directory with the transition release's offline tool. Verify signed history and media before importing the result. Preserve the source for recovery. Never rename fields in an archive by hand or merge two snapshots.
+For a rolling conversion, use Pepper Node 0.68.0 or a compatible successor. It can exchange messages with peers that have yet to switch. Other homes stay online, including those in your groups. Only your home needs a maintenance window.
 
-For a converted directory, create the tar from inside the output so `node.sqlite` sits at its root. Use only a trusted archive.
+Confirm every active account hosted here can sign in to Pepper. Resolve outstanding contact requests, pause new registrations and updates, drain deliveries and bot work, then stop this home's node and workers. Back up their complete state and rehearse restoration in isolation. Convert a checkpointed snapshot into a separate directory with the transition release's offline tool. Verify signed history and media before importing the result. Preserve the source for recovery. Never rename fields in an archive by hand or merge two snapshots.
+
+Create the tar from the directory that directly contains `node.sqlite`. The example uses the standalone converter’s output. Verify that `./node.sqlite` sits at the root of the tar. Protect the backup directory and use a fresh filename.
 
 ```sh
 umask 077
-tar -cf /private/backup/pepper-converted.tar -C /private/converted .
+tar -cf /private/backup/pepper-converted.tar -C /private/converted/pepper .
+tar -tf /private/backup/pepper-converted.tar | grep -Fx ./node.sqlite
 ```
 
 To restore either tar, use a separate Compose project. Substitute `pepper-converted.tar` below if importing the conversion. In its private `.env`, set a new `COMPOSE_PROJECT_NAME`, the correct `PEPPER_NODE_VERSION`, the original `PEPPER_EXPECTED_NODE_ID` and `PEPPER_ALLOW_REGISTRATION=false`. The following command runs as UID and GID 10001, requires an empty volume and preserves file permissions. It expects private directories (0700).
@@ -128,7 +131,9 @@ docker compose exec node pepper-node id --data /data
 docker compose exec node pepper-node people --data /data
 ```
 
-Verify health and compare the Node ID, accounts, owner permissions, pins, history and media against your inventory. Check sign-in, device linking, two-way delivery with another node, a bot reply and a notification. If checks fail before new writes, stop and return to the coordinated snapshot. After writes resume, restoring a stale backup can lose acknowledged messages or reactivate revoked devices. Reconcile the changes first.
+Verify health and compare the Node ID, accounts, owner permissions, pins, history and media against your inventory. Use Pepper apps and matching bot workers with one consumer per bot. Check sign-in, device linking, two-way direct and group delivery with existing contacts, a bot reply and a notification. Check that queued messages arrive once.
+
+Network access can bring in new writes immediately. If verification fails before any new writes, stop the replacement and restore this home's matching software and snapshot. After writes resume, restoring a stale backup can lose acknowledged messages or reactivate revoked devices. Reconcile the changes first.
 
 ## Upgrades
 
