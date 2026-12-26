@@ -9,7 +9,7 @@ Run a private [Pepper](https://peppermessenger.com/) messaging node for yourself
 Use a trusted computer or server with Docker and Compose, running Linux containers on AMD64 or ARM64. Already have an archive? Read [Upgrades](#upgrades) or [Moving an existing archive](#moving-an-existing-archive) before you start. A new, empty volume creates a **different node**. A passkey cannot recover a missing volume.
 
 1. Check `docker compose version`. For a new private node, save [compose.quickstart.yaml](compose.quickstart.yaml) as **`compose.yaml`** in its own directory. No `.env` file is needed.
-2. Keep the setup page private. The first person to register becomes the owner. On a shared host, use the [full template](compose.yaml) and set a [registration password](#configuration) **before** first start. For Android passkeys, check [Android signing origins](#android-signing-origins) first.
+2. Keep the setup page private. The first person to register becomes the owner. On a shared host, use the [full template](compose.yaml) and set a [registration password](#configuration) **before** first start.
 3. Open a terminal in that directory and run
 
    ```sh
@@ -17,7 +17,7 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
    docker compose ps
    ```
 
-   Wait for the `node` service to report `healthy`. If it keeps restarting, inspect `docker compose logs --tail 50 node` locally. Check port availability, the registration and Android settings and write access to the volume. Logs may contain private information.
+   Wait for the `node` service to report `healthy`. If it keeps restarting, inspect `docker compose logs --tail 50 node` locally. Check port availability, your registration settings and write access to the volume. Logs may contain private information.
 4. On the Docker host, open [the setup page](http://127.0.0.1:8782/). For a remote host, run the following on your computer, replacing `user@server` with your SSH login. Leave the tunnel running and open that same page on your computer.
 
    ```sh
@@ -48,18 +48,8 @@ If you don’t have a `.env` file, copy [.env.example](.env.example) to `.env` b
 | `PEPPER_ALLOW_REGISTRATION` | Registration is open by default. Set to `false` to block new accounts, including pending invitations. Existing users can still sign in. |
 | `PEPPER_REGISTRATION_PASSWORD` | Require a password to create an account, including the first one. Leave unset if you don’t need a password. |
 | `PEPPER_EXPECTED_NODE_ID` | After setup, set this to the ID from `docker compose exec node pepper-node id --data /data`. Pepper will refuse to start with an empty volume or a different node. |
-| `PEPPER_ANDROID_ORIGINS` | Exact Android passkey origins trusted by this node. See below. |
-| `PEPPER_SETUP_PORT` | Local host port, default `8782`. Adjust your browser URL and SSH tunnel if you change it. |
-| `PEPPER_NODE_VERSION` | Container tag, default `latest`. Pin a published release tag for repeatable container deployments. App updates have separate controls. |
-| `PEPPER_LOG_PATHS` | Set to `1` temporarily to diagnose `path=direct` or `path=relay` in node logs. |
 
-Apply changes with `docker compose up -d`. The reusable registration link survives restarts. Closing registration disables it, but reopening can make it usable again. If it leaks, require a new password before reopening.
-
-### Android signing origins
-
-The official Pepper image includes the Google Play signing certificates for `com.friendlyventures.pepper`, including the previous signing key for older Android devices. Leave `PEPPER_ANDROID_ORIGINS` unset for normal installations. The relying party is `peppermessenger.com`.
-
-An explicit `PEPPER_ANDROID_ORIGINS` value replaces the whole Android list. It does not change which apps the website authorizes for passkeys. Verify the release fingerprint against the official distribution and [Digital Asset Links](https://peppermessenger.com/.well-known/assetlinks.json) entry for `com.friendlyventures.pepper`. For Google Play use the app signing certificate, never an upload key or debug certificate. Each entry is `android:apk-key-hash:` followed by the unpadded base64url encoding of the 32 SHA-256 digest bytes. Separate approved entries with commas. Leave out any unverified certificate. Invalid syntax prevents startup.
+See [advanced settings](#advanced-settings) for other options. Apply changes with `docker compose up -d`. The reusable registration link survives restarts. Closing registration disables it, but reopening can make it usable again. If it leaks, require a new password before reopening.
 
 ## Manage the node
 
@@ -149,3 +139,20 @@ The running application version can differ from the image tag. Compare the Node 
 Leave outbound HTTPS available for relays and the push gateway at `push.peppermessenger.com`. Direct connections also need outbound UDP and reply traffic. A connection may start on a relay, switch to direct or fall back when the network changes. Relays can see endpoint identifiers and traffic patterns. Peers that know your endpoint ID can learn network addresses during connection setup.
 
 Enable notifications in each app and allow them in system settings. For a test, put the recipient app in the background, keep the chat closed elsewhere and have a contact send a new message. Preview content is encrypted separately for each device. Push providers can observe timing and some metadata, including enabled badge counts. Read the message on one device and check that other devices clear the alert. Dismissing a notification alone leaves the message unread.
+
+## Advanced settings
+
+The [full template](compose.yaml) also supports these optional settings in `.env`. Most nodes can leave them unset.
+
+| Variable | Effect |
+| --- | --- |
+| `PEPPER_ANDROID_ORIGINS` | Exact Android passkey origins trusted by this node. See below. |
+| `PEPPER_SETUP_PORT` | Local host port, default `8782`. Adjust your browser URL and SSH tunnel if you change it. |
+| `PEPPER_NODE_VERSION` | Container tag, default `latest`. Pin a published release tag for repeatable container deployments. App updates have separate controls. |
+| `PEPPER_LOG_PATHS` | Set to `1` temporarily to diagnose `path=direct` or `path=relay` in node logs. |
+
+### Android signing origins
+
+The official Pepper image includes the Google Play signing certificates for `com.friendlyventures.pepper`, including the previous signing key for older Android devices. Leave `PEPPER_ANDROID_ORIGINS` unset for normal installations. The relying party is `peppermessenger.com`.
+
+An explicit `PEPPER_ANDROID_ORIGINS` value replaces the whole Android list. It does not change which apps the website authorizes for passkeys. Verify the release fingerprint against the official distribution and [Digital Asset Links](https://peppermessenger.com/.well-known/assetlinks.json) entry for `com.friendlyventures.pepper`. For Google Play use the app signing certificate, never an upload key or debug certificate. Each entry is `android:apk-key-hash:` followed by the unpadded base64url encoding of the 32 SHA-256 digest bytes. Separate approved entries with commas. Leave out any unverified certificate. Invalid syntax prevents startup.
