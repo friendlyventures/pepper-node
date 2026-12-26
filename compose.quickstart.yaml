@@ -1,0 +1,17 @@
+name: pepper-node
+
+services:
+  node:
+    image: ghcr.io/friendlyventures/pepper-node:latest
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:8782:8782"
+    volumes:
+      - pepper-archive:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  pepper-archive:

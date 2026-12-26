@@ -8,8 +8,8 @@ Run a private [Pepper](https://peppermessenger.com/) messaging node for yourself
 
 Use a trusted computer or server with Docker and Compose, running Linux containers on AMD64 or ARM64. Already have an archive? Read [Upgrades](#upgrades) or [Moving an existing archive](#moving-an-existing-archive) before you start. A new, empty volume creates a **different node**. A passkey cannot recover a missing volume.
 
-1. Check `docker compose version`. Save [compose.yaml](compose.yaml) in its own directory. Review the image name and local port before running it.
-2. Keep the setup page private. The first person to register becomes the owner. On a shared host set a [registration password](#configuration) **before** first start. For Android passkeys, check [Android signing origins](#android-signing-origins) first.
+1. Check `docker compose version`. For a new private node, save [compose.quickstart.yaml](compose.quickstart.yaml) as **`compose.yaml`** in its own directory. No `.env` file is needed.
+2. Keep the setup page private. The first person to register becomes the owner. On a shared host, use the [full template](compose.yaml) and set a [registration password](#configuration) **before** first start. For Android passkeys, check [Android signing origins](#android-signing-origins) first.
 3. Open a terminal in that directory and run
 
    ```sh
@@ -25,7 +25,7 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
    ```
 
 5. Scan the private QR code in Pepper on your phone. Choose **Create account**, enter the password if required, pick a name and an optional photo, then save your passkey. If you canceled the prompt, retry on the same node. If the account already exists, sign in instead.
-6. Confirm your account is the owner in **Manage node**. Save the Node ID in a safe place. Set `PEPPER_EXPECTED_NODE_ID` to that ID and `PEPPER_ALLOW_REGISTRATION=false` unless you're adding more people. Apply the settings with `docker compose up -d`.
+6. Confirm your account is the owner in **Manage node**. Save the Node ID in a safe place. Use the [full template](#configuration) to pin that ID and close registration unless you’re adding more people.
 
 The published port is **127.0.0.1 only**. Anyone with access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
 
@@ -39,13 +39,15 @@ The **Node ID** identifies the server. The **Account ID** identifies one person.
 
 ## Configuration
 
-Copy [.env.example](.env.example) to `.env` beside the Compose file if you need overrides. Restrict it to your account (`chmod 600 .env`). Leave unused entries commented out. Shell variables can override the file. Docker administrators can read container environment variables. Never post your resolved configuration.
+The quickstart uses the image defaults. For `.env` settings, replace your quickstart file with the [full compose.yaml](compose.yaml) in the **same directory**. Keep the same project name and volume so Pepper opens your existing archive. If you already use the full template, keep it.
+
+If you don’t have a `.env` file, copy [.env.example](.env.example) to `.env` beside the Compose file. Restrict it to your account (`chmod 600 .env`). Leave unused entries commented out. Shell variables can override the file. Docker administrators can read container environment variables. Never post your resolved configuration.
 
 | Variable | Effect |
 | --- | --- |
-| `PEPPER_ALLOW_REGISTRATION` | Defaults to `true` for the first account. Set to `false` to block new accounts, including outstanding invitations. Existing sign-ins and recovery continue. |
-| `PEPPER_REGISTRATION_PASSWORD` | Optional extra password for every new account, including the owner and invited members. Use a unique secret. An empty value is invalid when registration is open. |
-| `PEPPER_EXPECTED_NODE_ID` | Set after setup to the 64 lowercase hex characters reported by `docker compose exec node pepper-node id --data /data`. Protects against unintentionally initializing an empty replacement volume. Verify the actual ID after every move. |
+| `PEPPER_ALLOW_REGISTRATION` | Registration is open by default. Set to `false` to block new accounts, including pending invitations. Existing users can still sign in. |
+| `PEPPER_REGISTRATION_PASSWORD` | Require a password to create an account, including the first one. Leave unset if you don’t need a password. |
+| `PEPPER_EXPECTED_NODE_ID` | After setup, set this to the ID from `docker compose exec node pepper-node id --data /data`. Pepper will refuse to start with an empty volume or a different node. |
 | `PEPPER_ANDROID_ORIGINS` | Exact Android passkey origins trusted by this node. See below. |
 | `PEPPER_SETUP_PORT` | Local host port, default `8782`. Adjust your browser URL and SSH tunnel if you change it. |
 | `PEPPER_NODE_VERSION` | Container tag, default `latest`. Pin a published release tag for repeatable container deployments. App updates have separate controls. |
@@ -75,7 +77,7 @@ Revocation prevents further use of that session. It cannot erase an offline copy
 
 ## Back up the node
 
-The default Compose project is `pepper-node` and its named volume is `pepper-node_pepper-archive`, mounted at `/data`. A different Compose project selects another volume. Keep the same project and volume for all subsequent starts. Never use `docker compose down -v` on a node you want to keep.
+Both templates use the same backup procedure. Use the [full template](#configuration) for restores so you can pin the original Node ID. The default Compose project is `pepper-node` and its named volume is `pepper-node_pepper-archive`, mounted at `/data`. A different Compose project selects another volume. Keep the same project and volume for all subsequent starts. Never use `docker compose down -v` on a node you want to keep.
 
 Record the container version, Node ID and private configuration separately. Pause writes, let pending deliveries settle and stop any bot workers. Stop the node, then capture **all of /data** including hidden files, SQLite sidecars, keys, people, bot registry, media, chunks and the `.pepper-updates` directory. For example, on a Unix host, use a new filename in a protected directory for each backup.
 
