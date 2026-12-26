@@ -77,7 +77,7 @@ Revocation prevents further use of that session. It cannot erase an offline copy
 
 The default Compose project is `pepper-node` and its named volume is `pepper-node_pepper-archive`, mounted at `/data`. A different Compose project selects another volume. Keep the same project and volume for all subsequent starts. Never use `docker compose down -v` on a node you want to keep.
 
-Record the container version, Node ID and private configuration separately. Pause writes and let pending deliveries settle. Stop the node, then capture **all of /data** including hidden files, SQLite sidecars, keys, people, bot registry, media, chunks and the `.pepper-updates` directory. For example, on a Unix host, use a new filename in a protected directory for each backup.
+Record the container version, Node ID and private configuration separately. Pause writes, let pending deliveries settle and stop any bot workers. Stop the node, then capture **all of /data** including hidden files, SQLite sidecars, keys, people, bot registry, media, chunks and the `.pepper-updates` directory. For example, on a Unix host, use a new filename in a protected directory for each backup.
 
 ```sh
 umask 077
@@ -90,28 +90,19 @@ Confirm the service exited cleanly before copying. Replace the example path with
 ```sh
 docker compose cp -a node:/data/. - > /private/backup/pepper-node.tar
 tar -tf /private/backup/pepper-node.tar
-docker compose start node
 ```
 
-Check that the archive contains `node.sqlite`, keys and the expected member and media files. Protect the tar file as a credential. Store an encrypted copy off the host and rehearse a restore in isolation. A file listing alone does not establish that restoration works.
+Check that the archive contains `node.sqlite`, keys and the expected member and media files. For a routine backup, resume service with `docker compose start node`, then restart your workers. If you are moving hosts, leave the node and its bot workers stopped.
+
+Protect the tar file as a credential. Store an encrypted copy off the host and rehearse a restore in isolation. A file listing alone does not establish that restoration works.
 
 ## Moving an existing archive
 
-Only load a complete Pepper snapshot or an independently verified, offline conversion into a **fresh, empty** volume. The public image does not convert other products' data. Keep the source stopped. Never operate two instances with the same node identity.
+Use this procedure to move a Pepper node to another host or restore a backup. Keep the source node and its bot workers stopped and preserve the original volume. Never run two copies of the same node at once.
 
-For a rolling conversion, use Pepper Node 0.68.0 or a compatible successor. It can exchange messages with peers that have yet to switch. Other homes stay online, including those in your groups. Only your home needs a maintenance window.
-
-Confirm every active account hosted here can sign in to Pepper. Resolve outstanding contact requests, pause new registrations and updates, drain deliveries and bot work, then stop this home's node and workers. Back up their complete state and rehearse restoration in isolation. Convert a checkpointed snapshot into a separate directory with the transition release's offline tool. Verify signed history and media before importing the result. Preserve the source for recovery. Never rename fields in an archive by hand or merge two snapshots.
-
-Create the tar from the directory that directly contains `node.sqlite`. The example uses the standalone converter’s output. Verify that `./node.sqlite` sits at the root of the tar. Protect the backup directory and use a fresh filename.
-
-```sh
-umask 077
-tar -cf /private/backup/pepper-converted.tar -C /private/converted/pepper .
-tar -tf /private/backup/pepper-converted.tar | grep -Fx ./node.sqlite
-```
-
-To restore either tar, use a separate Compose project. Substitute `pepper-converted.tar` below if importing the conversion. In its private `.env`, set a new `COMPOSE_PROJECT_NAME`, the correct `PEPPER_NODE_VERSION`, the original `PEPPER_EXPECTED_NODE_ID` and `PEPPER_ALLOW_REGISTRATION=false`. The following command runs as UID and GID 10001, requires an empty volume and preserves file permissions. It expects private directories (0700).
+1. Use a complete [node backup](#back-up-the-node). Check that `node.sqlite` is at the root of the tar file. Keep a separate copy of the configuration and any bot worker state.
+2. On the destination, save [compose.yaml](compose.yaml) in a new directory. Set a unique `COMPOSE_PROJECT_NAME` in its private `.env` to create a separate volume. Set `PEPPER_NODE_VERSION` to the matching image tag, `PEPPER_EXPECTED_NODE_ID` to the original Node ID and `PEPPER_ALLOW_REGISTRATION=false`. Restore any custom port or Android settings.
+3. Before starting the service, run the following command from that directory. Replace the example path with your backup path. The container runs as UID and GID 10001. The command requires an empty volume and preserves file permissions, including private directories (0700).
 
 ```sh
 docker compose run --rm --no-deps -T --entrypoint sh node -ec '
@@ -122,7 +113,7 @@ docker compose run --rm --no-deps -T --entrypoint sh node -ec '
 ' < /private/backup/pepper-node.tar
 ```
 
-**Stop if the import fails.** Keep the source untouched and investigate before retrying with a new volume. Only after a successful import, start the service.
+**Stop if the restore fails.** Investigate before retrying with a new volume. After a successful restore, start the service and wait for it to report `healthy`.
 
 ```sh
 docker compose up -d
@@ -131,7 +122,7 @@ docker compose exec node pepper-node id --data /data
 docker compose exec node pepper-node people --data /data
 ```
 
-Verify health and compare the Node ID, accounts, owner permissions, pins, history and media against your inventory. Use Pepper apps and matching bot workers with one consumer per bot. Check sign-in, device linking, two-way direct and group delivery with existing contacts, a bot reply and a notification. Check that queued messages arrive once.
+Compare the Node ID and accounts against your records. Check owner permissions, sign-in, device linking, pins, history and media in Pepper. Verify two-way messaging, queued delivery and notifications. If you run bots, resume one worker per bot and test a reply. Reopen registration only if you want to add accounts.
 
 Network access can bring in new writes immediately. If verification fails before any new writes, stop the replacement and restore this home's matching software and snapshot. After writes resume, restoring a stale backup can lose acknowledged messages or reactivate revoked devices. Reconcile the changes first.
 
