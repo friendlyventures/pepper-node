@@ -156,7 +156,7 @@ docker compose exec node pepper-node --version
 docker compose exec node pepper-node id --data /data
 ```
 
-The running node application version can differ from the image tag because of signed in-app updates. The preview service stays at the image version and uses a versioned protocol. Compare the Node ID, check message delivery and open a PDF preview after updating.
+The running node application version can differ from the image tag because of signed in-app updates. The preview service stays at the image version and uses a versioned protocol. Signed in-app updates cannot update the preview parser. For a preview-parser security update, pull the new image and recreate both services with `docker compose up -d --force-recreate node preview`, even if the node already reports the new application version. The preview healthcheck confirms only that its socket exists, so compare the Node ID, check message delivery and open a PDF preview after updating.
 
 ## Connectivity and notifications
 
