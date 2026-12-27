@@ -21,7 +21,7 @@ for file in "$full" "$quickstart"; do
   ' "$file" > /dev/null
   jq -e '
     .services.node.environment.PEPPER_PREVIEW_SOCKET == "/run/pepper-preview/preview.sock" and
-    .services.node.depends_on.preview.condition == "service_healthy" and
+    (.services.node.depends_on == null) and
     .services.preview.image == .services.node.image and
     (.services.node.volumes | map(.source) | index("pepper-preview-ipc") != null) and
     .services.preview.user == "10002:10001" and

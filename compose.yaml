@@ -20,9 +20,6 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    depends_on:
-      preview:
-        condition: service_healthy
 
   preview:
     image: ghcr.io/friendlyventures/pepper-node:${PEPPER_NODE_VERSION:-latest}

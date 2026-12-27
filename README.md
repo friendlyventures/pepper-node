@@ -17,7 +17,7 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
    docker compose ps
    ```
 
-   Wait for both `preview` and `node` to report `healthy`. If either keeps restarting, inspect `docker compose logs --tail 50 preview node` locally. Check port availability, your registration settings and write access to the volume. Logs may contain private information.
+   Wait for `node` to report `healthy`. Check that `preview` also becomes healthy. The node still starts and serves original files if `preview` fails; only PDF and Office previews are blank. If either keeps restarting, inspect `docker compose logs --tail 50 preview node` locally. Check port availability, your registration settings and write access to the volume. Logs may contain private information.
 4. On the Docker host, open [the setup page](http://127.0.0.1:8782/). For a remote host, run the following on your computer, replacing `user@server` with your SSH login. Leave the tunnel running and open that same page on your computer.
 
    ```sh

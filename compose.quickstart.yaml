@@ -4,9 +4,6 @@ services:
   node:
     image: ghcr.io/friendlyventures/pepper-node:latest
     restart: unless-stopped
-    depends_on:
-      preview:
-        condition: service_healthy
     environment:
       PEPPER_PREVIEW_SOCKET: /run/pepper-preview/preview.sock
     stop_grace_period: 30s
