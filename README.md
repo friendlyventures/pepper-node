@@ -4,6 +4,10 @@ Run a private [Pepper](https://peppermessenger.com/) messaging node for yourself
 
 **Choose the host carefully.** A node operator can read stored conversations and media. Pepper does not provide end-to-end encryption between devices. Use encrypted storage, keep backups private and keep the host online. The apps connect over Iroh without a VPN or an inbound Internet port.
 
+This repository contains the Docker Compose templates and operator guide for the published node image. The [node implementation](https://github.com/friendlyventures/pepper-source/tree/main/apps/node) and client source live in the [Pepper source repository](https://github.com/friendlyventures/pepper-source). Start with the quickstart below; use the full template when you need explicit registration controls or a pinned node identity.
+
+Want to change the node or these templates? See [Build and contribute](#build-and-contribute). Report a vulnerability through [SECURITY.md](SECURITY.md).
+
 ## Start a new node
 
 Use a trusted computer or server with Docker and Compose, running Linux containers on AMD64 or ARM64. Already have an archive? Read [Upgrades](#upgrades) or [Moving an existing archive](#moving-an-existing-archive) before you start. A new, empty volume creates a **different node**. A passkey cannot recover a missing volume.
@@ -180,3 +184,16 @@ The [full template](compose.yaml) also supports these optional settings in `.env
 The official Pepper image includes the Google Play signing certificates for `com.friendlyventures.pepper`, including the previous signing key for older Android devices. Leave `PEPPER_ANDROID_ORIGINS` unset for normal installations. The relying party is `peppermessenger.com`.
 
 An explicit `PEPPER_ANDROID_ORIGINS` value replaces the whole Android list. It does not change which apps the website authorizes for passkeys. Verify the release fingerprint against the official distribution and [Digital Asset Links](https://peppermessenger.com/.well-known/assetlinks.json) entry for `com.friendlyventures.pepper`. For Google Play use the app signing certificate, never an upload key or debug certificate. Each entry is `android:apk-key-hash:` followed by the unpadded base64url encoding of the 32 SHA-256 digest bytes. Separate approved entries with commas. Leave out any unverified certificate. Invalid syntax prevents startup.
+
+## Build and contribute
+
+To check a change to the deployment templates from this checkout, run:
+
+```sh
+docker compose -f compose.quickstart.yaml config --quiet
+docker compose -f compose.yaml config --quiet
+```
+
+To build the node image yourself, clone the [Pepper source repository](https://github.com/friendlyventures/pepper-source), then run `docker build -t pepper-node:local .` from its root. For node code changes, run `cargo test --locked --manifest-path apps/node/Cargo.toml` there. The image and the Compose templates have separate release paths; changing this repository does not change the published node binary.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. This repository is licensed under [Apache 2.0](LICENSE).
