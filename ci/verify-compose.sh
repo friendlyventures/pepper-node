@@ -37,7 +37,7 @@ for file in "$full" "$quickstart"; do
     (.services.preview.ports == null) and
     (.services.preview.environment == null) and
     .volumes."pepper-preview-ipc".driver_opts.type == "tmpfs" and
-    (.volumes."pepper-preview-ipc".driver_opts.o | contains("uid=10002,gid=10001,mode=0770"))
+    (.volumes."pepper-preview-ipc".driver_opts.o | contains("uid=10002,gid=10001,mode=0750"))
   ' "$file" > /dev/null
 done
 jq -e '.services.node.environment.PEPPER_ALLOW_REGISTRATION == "false"' "$full" > /dev/null
