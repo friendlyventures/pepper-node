@@ -19,6 +19,26 @@ for file in "$full" "$quickstart"; do
     .services.node.ports[0].host_ip == "127.0.0.1" and
     .services.node.ports[0].target == 8782
   ' "$file" > /dev/null
+  jq -e '
+    .services.node.environment.PEPPER_PREVIEW_SOCKET == "/run/pepper-preview/preview.sock" and
+    .services.node.depends_on.preview.condition == "service_healthy" and
+    .services.preview.image == .services.node.image and
+    (.services.node.volumes | map(.source) | index("pepper-preview-ipc") != null) and
+    .services.preview.user == "10002:10001" and
+    .services.preview.network_mode == "none" and
+    .services.preview.entrypoint == ["/usr/local/lib/pepper/pepper-node"] and
+    .services.preview.command == ["preview-service", "--socket", "/run/pepper-preview/preview.sock"] and
+    .services.preview.read_only == true and
+    (.services.preview.cap_drop | index("ALL") != null) and
+    (.services.preview.security_opt | index("no-new-privileges:true") != null) and
+    (.services.preview.mem_limit | tonumber) <= 1610612736 and
+    .services.preview.pids_limit <= 64 and
+    (.services.preview.volumes | map(.source) == ["pepper-preview-ipc"]) and
+    (.services.preview.ports == null) and
+    (.services.preview.environment == null) and
+    .volumes."pepper-preview-ipc".driver_opts.type == "tmpfs" and
+    (.volumes."pepper-preview-ipc".driver_opts.o | contains("uid=10002,gid=10001,mode=0770"))
+  ' "$file" > /dev/null
 done
 jq -e '.services.node.environment.PEPPER_ALLOW_REGISTRATION == "false"' "$full" > /dev/null
 echo 'Compose security defaults verified'

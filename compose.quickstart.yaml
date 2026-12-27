@@ -4,14 +4,47 @@ services:
   node:
     image: ghcr.io/friendlyventures/pepper-node:latest
     restart: unless-stopped
+    depends_on:
+      preview:
+        condition: service_healthy
+    environment:
+      PEPPER_PREVIEW_SOCKET: /run/pepper-preview/preview.sock
     stop_grace_period: 30s
     ports:
       - "127.0.0.1:8782:8782"
     volumes:
       - pepper-archive:/data
+      - pepper-preview-ipc:/run/pepper-preview
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
+  preview:
+    image: ghcr.io/friendlyventures/pepper-node:latest
+    entrypoint: ["/usr/local/lib/pepper/pepper-node"]
+    command: ["preview-service", "--socket", "/run/pepper-preview/preview.sock"]
+    user: "10002:10001"
+    network_mode: none
+    restart: unless-stopped
+    volumes:
+      - pepper-preview-ipc:/run/pepper-preview
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1536m
+    pids_limit: 64
+    cpus: 2
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /run/pepper-preview/preview.sock"]
+      interval: 5s
+      timeout: 2s
+      retries: 6
+
 volumes:
   pepper-archive:
+  pepper-preview-ipc:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=1m,uid=10002,gid=10001,mode=0770"

@@ -17,7 +17,7 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
    docker compose ps
    ```
 
-   Wait for the `node` service to report `healthy`. If it keeps restarting, inspect `docker compose logs --tail 50 node` locally. Check port availability, your registration settings and write access to the volume. Logs may contain private information.
+   Wait for both `preview` and `node` to report `healthy`. If either keeps restarting, inspect `docker compose logs --tail 50 preview node` locally. Check port availability, your registration settings and write access to the volume. Logs may contain private information.
 4. On the Docker host, open [the setup page](http://127.0.0.1:8782/). For a remote host, run the following on your computer, replacing `user@server` with your SSH login. Leave the tunnel running and open that same page on your computer.
 
    ```sh
@@ -28,6 +28,8 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
 6. Confirm your account is the owner in **Manage node**. Save the Node ID in a safe place. Use the [full template](#configuration) to pin that ID and close registration unless you’re adding more people.
 
 The published port is **127.0.0.1 only**, and the direct setup listener accepts only `127.0.0.1` or `localhost` as the browser host. Anyone with local access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
+
+PDF and Office document previews run in the `preview` service. It has no network or archive mount, uses a separate UID and receives only document bytes through a private Unix socket. If it stops, document previews are blank while originals remain downloadable. Keep both services on the same image version; this template requires a Pepper Node image with `preview-service` support. Do not add the archive volume or a network to `preview`.
 
 ## Start a conversation
 
@@ -145,14 +147,14 @@ On a Pepper image with a configured signing key, owners can choose **Manage node
 For a base system patch, launcher upgrade or an image without an active update channel, back up the stopped volume first. Run these commands in the **existing project**. If you pinned the tag, update it to the intended release before pulling.
 
 ```sh
-docker compose pull node
+docker compose pull
 docker compose up -d
 docker compose ps
 docker compose exec node pepper-node --version
 docker compose exec node pepper-node id --data /data
 ```
 
-The running application version can differ from the image tag. Compare the Node ID and check message delivery after updating.
+The running node application version can differ from the image tag because of signed in-app updates. The preview service stays at the image version and uses a versioned protocol. Compare the Node ID, check message delivery and open a PDF preview after updating.
 
 ## Connectivity and notifications
 
