@@ -17,7 +17,7 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
    docker compose ps
    ```
 
-   Wait for the `node` service to report `healthy`. If it keeps restarting, inspect `docker compose logs --tail 50 node` locally. Check port availability, your registration settings and write access to the volume. Logs may contain private information.
+   Wait for `node` to report `healthy`. Check that `preview` also becomes healthy. The node still starts and serves original files if `preview` fails; only PDF, EPUB and Office previews are blank. If either keeps restarting, inspect `docker compose logs --tail 50 preview node` locally. Check port availability, your registration settings and write access to the volume. Logs may contain private information.
 4. On the Docker host, open [the setup page](http://127.0.0.1:8782/). For a remote host, run the following on your computer, replacing `user@server` with your SSH login. Leave the tunnel running and open that same page on your computer.
 
    ```sh
@@ -28,6 +28,8 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
 6. Confirm your account is the owner in **Manage node**. Save the Node ID in a safe place. Use the [full template](#configuration) to pin that ID and close registration unless you’re adding more people.
 
 The published port is **127.0.0.1 only**, and the direct setup listener accepts only `127.0.0.1` or `localhost` as the browser host. Anyone with local access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
+
+PDF, EPUB and Office document previews run in the `preview` service. It has no network, archive mount or persistent scratch space, uses a separate UID and receives only document bytes through a private Unix socket. If it stops, document previews are blank while originals remain downloadable. Keep both services on the same image version; this template requires a Pepper Node image with `preview-service` support. Do not add the archive volume or a network to `preview`.
 
 ## Start a conversation
 
@@ -142,17 +144,19 @@ Network access can bring in new writes immediately. If verification fails before
 
 On a Pepper image with a configured signing key, owners can choose **Manage node → Updates** or **Settings → Account & node → Node updates** to install a signed app update. Automatic installation defaults to off. Enabling it selects a daily two-hour window for the node, stored in UTC. The launcher verifies the release and checks health after switching. A failed trial reverts the executable while keeping the current archive. Allow execution on the data volume, at least 256 MiB of free space and outbound HTTPS to GitHub and its release asset hosts.
 
+Before installing Node 0.76.2 or newer, add the `preview` service, `pepper-preview-ipc` volume, and node's `PEPPER_PREVIEW_SOCKET` setting and socket mount from the current [quickstart](compose.quickstart.yaml) or [full Compose template](compose.yaml) to your existing project. Keep your project name, archive volume, `.env` settings and Node ID pin. Pull and start both services with the commands below. If an automatic app update reaches an older Compose deployment first, PDF, EPUB and Office previews are blank until you add and start `preview`; original files remain downloadable.
+
 For a base system patch, launcher upgrade or an image without an active update channel, back up the stopped volume first. Run these commands in the **existing project**. If you pinned the tag, update it to the intended release before pulling.
 
 ```sh
-docker compose pull node
+docker compose pull
 docker compose up -d
 docker compose ps
 docker compose exec node pepper-node --version
 docker compose exec node pepper-node id --data /data
 ```
 
-The running application version can differ from the image tag. Compare the Node ID and check message delivery after updating.
+The running node application version can differ from the image tag because of signed in-app updates. The preview service stays at the image version and uses a versioned protocol. Signed in-app updates cannot update the preview parser. For a preview-parser security update, pull the new image and recreate both services with `docker compose up -d --force-recreate node preview`, even if the node already reports the new application version. The preview healthcheck confirms only that its socket exists, so compare the Node ID, check message delivery and open a PDF preview after updating.
 
 ## Connectivity and notifications
 
