@@ -9,7 +9,7 @@ Run a private [Pepper](https://peppermessenger.com/) messaging node for yourself
 Use a trusted computer or server with Docker and Compose, running Linux containers on AMD64 or ARM64. Already have an archive? Read [Upgrades](#upgrades) or [Moving an existing archive](#moving-an-existing-archive) before you start. A new, empty volume creates a **different node**. A passkey cannot recover a missing volume.
 
 1. Check `docker compose version`. For a new private node, save [compose.quickstart.yaml](compose.quickstart.yaml) as **`compose.yaml`** in its own directory. No `.env` file is needed.
-2. Keep the setup page private. The first person to register becomes the owner. On a shared host, use the [full template](compose.yaml) and set a [registration password](#configuration) **before** first start.
+2. Keep the setup page private. The first person to register becomes the owner. On a shared host, use the [full template](compose.yaml), set `PEPPER_ALLOW_REGISTRATION=true` and a long random [registration password](#configuration) in a private `.env` **before** first start. The full template otherwise keeps registration closed.
 3. Open a terminal in that directory and run
 
    ```sh
@@ -27,7 +27,7 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
 5. Scan the private QR code in Pepper on your phone. Choose **Create account**, enter the password if required, pick a name and an optional photo, then save your passkey. If you canceled the prompt, retry on the same node. If the account already exists, sign in instead.
 6. Confirm your account is the owner in **Manage node**. Save the Node ID in a safe place. Use the [full template](#configuration) to pin that ID and close registration unless you’re adding more people.
 
-The published port is **127.0.0.1 only**. Anyone with access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
+The published port is **127.0.0.1 only**, and the direct setup listener accepts only `127.0.0.1` or `localhost` as the browser host. Anyone with local access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
 
 ## Start a conversation
 
@@ -45,7 +45,7 @@ If you don’t have a `.env` file, copy [.env.example](.env.example) to `.env` b
 
 | Variable | Effect |
 | --- | --- |
-| `PEPPER_ALLOW_REGISTRATION` | Registration is open by default. Set to `false` to block new accounts, including pending invitations. Existing users can still sign in. |
+| `PEPPER_ALLOW_REGISTRATION` | The quickstart opens registration for private first setup. The full template defaults to `false`. Set it to `true` only while enrolling accounts, then close it again. Existing users can still sign in while closed. |
 | `PEPPER_REGISTRATION_PASSWORD` | Require a password to create an account, including the first one. Leave unset if you don’t need a password. |
 | `PEPPER_EXPECTED_NODE_ID` | After setup, set this to the ID from `docker compose exec node pepper-node id --data /data`. Pepper will refuse to start with an empty volume or a different node. |
 
