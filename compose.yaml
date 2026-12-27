@@ -30,6 +30,8 @@ services:
     restart: unless-stopped
     volumes:
       - pepper-preview-ipc:/run/pepper-preview
+    tmpfs:
+      - /data:size=1m,noexec,nosuid,nodev,uid=10002,gid=10001
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

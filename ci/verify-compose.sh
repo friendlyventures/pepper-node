@@ -34,6 +34,7 @@ for file in "$full" "$quickstart"; do
     (.services.preview.mem_limit | tonumber) <= 1610612736 and
     .services.preview.pids_limit <= 64 and
     (.services.preview.volumes | map(.source) == ["pepper-preview-ipc"]) and
+    .services.preview.tmpfs == ["/data:size=1m,noexec,nosuid,nodev,uid=10002,gid=10001"] and
     (.services.preview.ports == null) and
     (.services.preview.environment == null) and
     .volumes."pepper-preview-ipc".driver_opts.type == "tmpfs" and

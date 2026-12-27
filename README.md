@@ -29,7 +29,7 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
 
 The published port is **127.0.0.1 only**, and the direct setup listener accepts only `127.0.0.1` or `localhost` as the browser host. Anyone with local access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
 
-PDF and Office document previews run in the `preview` service. It has no network or archive mount, uses a separate UID and receives only document bytes through a private Unix socket. If it stops, document previews are blank while originals remain downloadable. Keep both services on the same image version; this template requires a Pepper Node image with `preview-service` support. Do not add the archive volume or a network to `preview`.
+PDF and Office document previews run in the `preview` service. It has no network, archive mount or persistent scratch space, uses a separate UID and receives only document bytes through a private Unix socket. If it stops, document previews are blank while originals remain downloadable. Keep both services on the same image version; this template requires a Pepper Node image with `preview-service` support. Do not add the archive volume or a network to `preview`.
 
 ## Start a conversation
 
