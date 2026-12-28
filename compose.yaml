@@ -12,8 +12,13 @@ services:
       PEPPER_ANDROID_ORIGINS:
       PEPPER_EXPECTED_NODE_ID:
       PEPPER_LOG_PATHS:
+      PEPPER_IROH_ADDR: "${PEPPER_IROH_ADDR-}"
     ports:
       - "127.0.0.1:${PEPPER_SETUP_PORT:-8782}:8782"
+      # To advertise direct LAN paths for every account, replace the example
+      # address with the host's trusted LAN IPv4 and uncomment this mapping.
+      # Set PEPPER_IROH_ADDR to the same IP with port 8783 in .env.
+      # - "192.168.1.20:8783-8847:8783-8847/udp"
     volumes:
       - pepper-archive:/data
       - pepper-preview-ipc:/run/pepper-preview

@@ -166,6 +166,8 @@ The running node application version can differ from the image tag because of si
 
 Leave outbound HTTPS available for relays and the push gateway at `push.peppermessenger.com`. Direct connections also need outbound UDP and reply traffic. A connection may start on a relay, switch to direct or fall back when the network changes. Relays can see endpoint identifiers and traffic patterns. Peers that know your endpoint ID can learn network addresses during connection setup.
 
+For direct access across trusted LAN subnets, use the [full Compose template](compose.yaml). Set `PEPPER_IROH_ADDR=192.168.1.20:8783` in your private `.env`, replacing the example IP with the Docker host’s stable LAN IPv4 address. Uncomment the UDP mapping in `compose.yaml` and bind the same `8783–8847` range only on that LAN address. The owner uses port `8783`; each hosted member has a distinct, persistent port from `8784–8847`. Back up the entire archive, including hidden files in member directories, before moving or restoring the node. Relay fallback remains available when a direct path cannot be reached. Keep the setup API on loopback and do not expose the UDP range to the Internet just to enable LAN access.
+
 Enable notifications in each app and allow them in system settings. For a test, put the recipient app in the background, keep the chat closed elsewhere and have a contact send a new message. Preview content is encrypted separately for each device. Push providers can observe timing and some metadata, including enabled badge counts. Read the message on one device and check that other devices clear the alert. Dismissing a notification alone leaves the message unread.
 
 ## Advanced settings
@@ -178,6 +180,7 @@ The [full template](compose.yaml) also supports these optional settings in `.env
 | `PEPPER_SETUP_PORT` | Local host port, default `8782`. Adjust your browser URL and SSH tunnel if you change it. |
 | `PEPPER_NODE_VERSION` | Container tag, default `latest`. Pin a published release tag for repeatable container deployments. App updates have separate controls. |
 | `PEPPER_LOG_PATHS` | Set to `1` temporarily to diagnose `path=direct` or `path=relay` in node logs. |
+| `PEPPER_IROH_ADDR` | Optional stable LAN IPv4 and owner UDP port. The matching 65-port UDP range must be published to the same container ports for direct access to all hosted accounts. |
 
 ### Android signing origins
 
