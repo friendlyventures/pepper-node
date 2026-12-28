@@ -4,7 +4,7 @@ Run a private [Pepper](https://peppermessenger.com/) messaging node for yourself
 
 **Choose the host carefully.** A node operator can read stored conversations and media. Pepper does not provide end-to-end encryption between devices. Use encrypted storage, keep backups private and keep the host online. The apps connect over Iroh without a VPN or an inbound Internet port.
 
-This repository contains the Docker Compose templates and operator guide for the published node image. The [node implementation](https://github.com/friendlyventures/pepper-source/tree/main/apps/node) and client source live in the [Pepper source repository](https://github.com/friendlyventures/pepper-source). Start with the quickstart below; use the full template when you need explicit registration controls or a pinned node identity.
+This repository contains the Docker Compose templates and operator guide for the published node image. The [node implementation](https://github.com/friendlyventures/pepper/tree/main/apps/node) and client source live in the [Pepper source repository](https://github.com/friendlyventures/pepper). Start with the quickstart below; use the full template when you need explicit registration controls or a pinned node identity.
 
 Want to change the node or these templates? See [Build and contribute](#build-and-contribute). Report a vulnerability through [SECURITY.md](SECURITY.md).
 
@@ -194,6 +194,6 @@ docker compose -f compose.quickstart.yaml config --quiet
 docker compose -f compose.yaml config --quiet
 ```
 
-To build the node image yourself, clone the [Pepper source repository](https://github.com/friendlyventures/pepper-source), then run `docker build -t pepper-node:local .` from its root. For node code changes, run `cargo test --locked --manifest-path apps/node/Cargo.toml` there. The image and the Compose templates have separate release paths; changing this repository does not change the published node binary.
+To build the node image yourself, clone the [Pepper source repository](https://github.com/friendlyventures/pepper), then run `docker build -t pepper-node:local .` from its root. For node code changes, run `cargo test --locked --manifest-path apps/node/Cargo.toml` there. The image and the Compose templates have separate release paths; changing this repository does not change the published node binary.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. This repository is licensed under [Apache 2.0](LICENSE).
