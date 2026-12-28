@@ -12,8 +12,14 @@ services:
       PEPPER_ANDROID_ORIGINS:
       PEPPER_EXPECTED_NODE_ID:
       PEPPER_LOG_PATHS:
+      PEPPER_IROH_ADDR:
     ports:
       - "127.0.0.1:${PEPPER_SETUP_PORT:-8782}:8782"
+      # Optional LAN access for an owner and one member on Node 0.76.6+.
+      # Replace the example IP with the LAN IP from PEPPER_IROH_ADDR.
+      # Match the owner port and each member's saved .iroh-port.
+      # - "192.168.1.20:8783:8783/udp"
+      # - "192.168.1.20:8784:8784/udp"
     volumes:
       - pepper-archive:/data
       - pepper-preview-ipc:/run/pepper-preview

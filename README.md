@@ -31,7 +31,7 @@ Use a trusted computer or server with Docker and Compose, running Linux containe
 5. Scan the private QR code in Pepper on your phone. Choose **Create account**, enter the password if required, pick a name and an optional photo, then save your passkey. If you canceled the prompt, retry on the same node. If the account already exists, sign in instead.
 6. Confirm your account is the owner in **Manage node**. Save the Node ID in a safe place. Use the [full template](#configuration) to pin that ID and close registration unless you’re adding more people.
 
-The published port is **127.0.0.1 only**, and the direct setup listener accepts only `127.0.0.1` or `localhost` as the browser host. Anyone with local access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
+The setup port is **127.0.0.1 only**, and the direct setup listener accepts only `127.0.0.1` or `localhost` as the browser host. Anyone with local access to the setup listener can see the reusable QR code. Avoid public reverse proxies and untrusted containers on the same network. Never publish the internal health and device port 8781.
 
 PDF, EPUB and Office document previews run in the `preview` service. It has no network, archive mount or persistent scratch space, uses a separate UID and receives only document bytes through a private Unix socket. If it stops, document previews are blank while originals remain downloadable. Keep both services on the same image version; this template requires a Pepper Node image with `preview-service` support. Do not add the archive volume or a network to `preview`.
 
@@ -168,6 +168,26 @@ Leave outbound HTTPS available for relays and the push gateway at `push.pepperme
 
 Enable notifications in each app and allow them in system settings. For a test, put the recipient app in the background, keep the chat closed elsewhere and have a contact send a new message. Preview content is encrypted separately for each device. Push providers can observe timing and some metadata, including enabled badge counts. Read the message on one device and check that other devices clear the alert. Dismissing a notification alone leaves the message unread.
 
+### Direct connections on a trusted LAN
+
+If hosted accounts keep using a relay on your LAN, Pepper Node 0.76.6 or later can advertise a separate UDP port for each account. Existing devices stay paired. A device can still use the relay if a direct route is unavailable.
+
+First, confirm your network driver can restrict published ports to the host’s LAN address. If it ignores that address, leave the UDP mappings disabled. Keep setup on loopback and avoid Internet port forwarding.
+
+1. Use the [full template](#configuration). In `.env`, set `PEPPER_IROH_ADDR=192.168.1.20:8783`, replacing the example IP with the Docker host’s stable LAN IPv4 address.
+2. In [compose.yaml](compose.yaml), replace the example IP with that same address. Uncomment the owner’s UDP mapping for `8783` and run `docker compose up -d`.
+3. The node assigns each member a port from `8784` through `8847` in this example. This command lists assigned ports without printing account IDs.
+
+   ```sh
+   docker compose exec -T node sh -c 'for f in /data/people/*/.iroh-port; do if [ -f "$f" ]; then cat "$f"; fi; done'
+   ```
+
+4. Enable one mapping per member port you want to make reachable. For example, `192.168.1.20:8784:8784/udp` forwards port `8784` to the same port in the container. Run `docker compose up -d` again. Check the list when someone joins or leaves.
+
+Check that other interfaces cannot reach the new ports. To verify a member’s route, enable **Settings → Advanced → Debug mode** on their phone and transfer a photo. For a node-wide check, temporarily set `PEPPER_LOG_PATHS=1`, apply the change and look for `role=device path=direct` in the node logs.
+
+Keep the owner port fixed and [back up](#back-up-the-node) the hidden `.iroh-port` files with the archive. Duplicate or out-of-range assignments prevent startup. If you must change the owner port, stop the node, back up the archive and shift every saved member port by the same amount. Preserve file permissions and update the mappings and `PEPPER_IROH_ADDR` together. If startup fails, restore the previous port assignments and configuration before restarting.
+
 ## Advanced settings
 
 The [full template](compose.yaml) also supports these optional settings in `.env`. Most nodes can leave them unset.
@@ -178,6 +198,7 @@ The [full template](compose.yaml) also supports these optional settings in `.env
 | `PEPPER_SETUP_PORT` | Local host port, default `8782`. Adjust your browser URL and SSH tunnel if you change it. |
 | `PEPPER_NODE_VERSION` | Container tag, default `latest`. Pin a published release tag for repeatable container deployments. App updates have separate controls. |
 | `PEPPER_LOG_PATHS` | Set to `1` temporarily to diagnose `path=direct` or `path=relay` in node logs. |
+| `PEPPER_IROH_ADDR` | Docker host’s LAN IPv4 address and owner UDP port for [direct LAN connections](#direct-connections-on-a-trusted-lan). Leave unset for automatic routing. |
 
 ### Android signing origins
 
