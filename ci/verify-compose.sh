@@ -8,6 +8,19 @@ trap 'rm -f "$full" "$quickstart"' EXIT
 docker compose -f compose.yaml config --format json > "$full"
 docker compose -f compose.quickstart.yaml config --format json > "$quickstart"
 
+# Compose omits extensions in its JSON output. Only the node may request
+# service-local mappings. The isolated preview process must never opt in.
+for template in compose.yaml compose.quickstart.yaml; do
+  docker compose -f "$template" config | awk '
+    /^  [^ ]/ { service = $1 }
+    /^    x-yeet-udp-leases:/ {
+      if (service != "node:" || $2 != "true") exit 1
+      found++
+    }
+    END { if (found != 1) exit 1 }
+  '
+done
+
 # The full operator template must fail closed, and neither template may put
 # the private setup page on a public interface or grant extra container powers.
 for file in "$full" "$quickstart"; do
