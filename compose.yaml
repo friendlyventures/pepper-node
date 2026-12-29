@@ -2,6 +2,7 @@ name: pepper-node
 
 services:
   node:
+    x-yeet-udp-leases: true
     image: ghcr.io/friendlyventures/pepper-node:${PEPPER_NODE_VERSION:-latest}
     restart: unless-stopped
     stop_grace_period: 30s

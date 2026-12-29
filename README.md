@@ -170,6 +170,12 @@ Enable notifications in each app and allow them in system settings. For a test, 
 
 ### Direct connections on a trusted LAN
 
+On Yeet OS with UDP lease support and a dedicated private LAN address, both templates let Pepper Node 1.1.2 or later request a temporary UDP mapping for each account. Yeet supplies the address and port automatically. The preview service stays offline. If a direct connection is unavailable, Pepper can still use a relay.
+
+For an existing Yeet installation, redeploy with the current template and the same archive volume. A signed node update alone cannot add the template’s `x-yeet-udp-leases` setting. If you previously configured fixed ports, remove `PEPPER_IROH_ADDR`, the corresponding UDP publications and any matching `dev.catchit.preserve-udp-ports` entries together to switch to automatic routing. Keep the saved `.iroh-port` files. Check **Settings → Account & node** in the app to see the current route.
+
+#### Optional manual mappings
+
 If hosted accounts keep using a relay on your LAN, Pepper Node 0.76.6 or later can advertise a separate UDP port for each account. Existing devices stay paired. A device can still use the relay if a direct route is unavailable.
 
 First, confirm your network driver can restrict published ports to the host’s LAN address. If it ignores that address, leave the UDP mappings disabled. Keep setup on loopback and avoid Internet port forwarding.
